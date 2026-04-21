@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Can } from "@/components/auth/can";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -33,9 +34,12 @@ const inputClass =
 
 type Tab = "SEEKER" | "EMPLOYER" | "ADMIN";
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function UsersList() {
   const [tab, setTab] = useState<Tab>("SEEKER");
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, SEARCH_DEBOUNCE_MS);
   const [status, setStatus] = useState<UserStatus | "">("");
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
@@ -46,15 +50,16 @@ export function UsersList() {
 
   const userType = useMemo(() => tab as UserType, [tab]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (searchOverride?: string) => {
     setError(null);
     setLoading(true);
     try {
+      const qForRequest = (searchOverride ?? debouncedQ).trim();
       const u = new URL("/api/admin/users", window.location.origin);
       u.searchParams.set("userType", userType);
       u.searchParams.set("page", String(page));
       u.searchParams.set("limit", String(limit));
-      if (q.trim()) u.searchParams.set("q", q.trim());
+      if (qForRequest) u.searchParams.set("q", qForRequest);
       if (status) u.searchParams.set("status", status);
       const res = await fetch(u.toString(), { credentials: "include", cache: "no-store" });
       const body = (await res.json()) as ListResponse & { error?: string };
@@ -73,7 +78,7 @@ export function UsersList() {
     } finally {
       setLoading(false);
     }
-  }, [limit, page, q, status, userType]);
+  }, [limit, page, debouncedQ, status, userType]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -145,7 +150,7 @@ export function UsersList() {
             <option value="PENDING">Pending</option>
           </select>
         </label>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void load()}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => void load(q.trim())}>
           Apply
         </Button>
       </div>

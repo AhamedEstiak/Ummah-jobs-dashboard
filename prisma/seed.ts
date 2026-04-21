@@ -181,6 +181,7 @@ const ROLE_PERMISSIONS: Record<RoleSlug, readonly string[]> = {
     "employer:read",
     "employer:verify",
     "job:read",
+    "application:read",
     "verification:approve",
     "report:read",
   ],

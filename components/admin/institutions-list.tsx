@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { Can } from "@/components/auth/can";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -42,8 +43,11 @@ type ListResponse = {
 const inputClass =
   "rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none focus:border-zinc-500";
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function InstitutionsList() {
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, SEARCH_DEBOUNCE_MS);
   const [verificationStatus, setVerificationStatus] = useState<EmployerVerificationStatus | "">("");
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
@@ -52,14 +56,15 @@ export function InstitutionsList() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (searchOverride?: string) => {
     setError(null);
     setLoading(true);
     try {
+      const qForRequest = (searchOverride ?? debouncedQ).trim();
       const u = new URL("/api/admin/institutions", window.location.origin);
       u.searchParams.set("page", String(page));
       u.searchParams.set("limit", String(limit));
-      if (q.trim()) u.searchParams.set("q", q.trim());
+      if (qForRequest) u.searchParams.set("q", qForRequest);
       if (verificationStatus) u.searchParams.set("verificationStatus", verificationStatus);
       const res = await fetch(u.toString(), { credentials: "include", cache: "no-store" });
       const body = (await res.json()) as ListResponse & { error?: string };
@@ -78,7 +83,7 @@ export function InstitutionsList() {
     } finally {
       setLoading(false);
     }
-  }, [limit, page, q, verificationStatus]);
+  }, [limit, page, debouncedQ, verificationStatus]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -132,7 +137,7 @@ export function InstitutionsList() {
             <option value="REJECTED">Rejected</option>
           </select>
         </label>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void load()}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => void load(q.trim())}>
           Apply
         </Button>
       </div>

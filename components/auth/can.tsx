@@ -23,6 +23,62 @@ function sessionMatchesRoles(
   return required.some((r) => sessionRoles.includes(r));
 }
 
+/** One resolved value per signed-in user (cleared when user id changes). */
+const permissionResultCache = new Map<string, boolean>();
+const permissionInflight = new Map<string, Promise<boolean>>();
+let permissionCacheUserId: string | undefined;
+
+function touchPermissionCacheUser(userId: string) {
+  if (userId !== permissionCacheUserId) {
+    permissionResultCache.clear();
+    permissionInflight.clear();
+    permissionCacheUserId = userId;
+  }
+}
+
+function permissionCacheKey(userId: string, permission: PermissionSlug) {
+  return `${userId}\0${permission}`;
+}
+
+function readCachedPermission(userId: string, permission: PermissionSlug): boolean | undefined {
+  return permissionResultCache.get(permissionCacheKey(userId, permission));
+}
+
+async function resolvePermission(userId: string, permission: PermissionSlug): Promise<boolean> {
+  touchPermissionCacheUser(userId);
+  const key = permissionCacheKey(userId, permission);
+  const hit = permissionResultCache.get(key);
+  if (hit !== undefined) return hit;
+
+  let pending = permissionInflight.get(key);
+  if (!pending) {
+    pending = (async () => {
+      try {
+        const response = await fetch(
+          `/api/admin/check-permission?permission=${encodeURIComponent(permission)}`,
+          { method: "GET", cache: "no-store" },
+        );
+        let permitted = false;
+        try {
+          const payload = (await response.json()) as { allowed?: boolean };
+          permitted = response.ok && payload.allowed === true;
+        } catch {
+          permitted = false;
+        }
+        permissionResultCache.set(key, permitted);
+        return permitted;
+      } catch {
+        permissionResultCache.set(key, false);
+        return false;
+      }
+    })().finally(() => {
+      permissionInflight.delete(key);
+    });
+    permissionInflight.set(key, pending);
+  }
+  return pending;
+}
+
 export function Can({ permission, roles, fallback = null, children }: CanProps) {
   const { data: session, status } = useSession();
   const [allowed, setAllowed] = useState(false);
@@ -31,6 +87,7 @@ export function Can({ permission, roles, fallback = null, children }: CanProps) 
   const needsPermission = permission !== undefined;
   const rolesKey = JSON.stringify([...(roles ?? [])].sort());
   const needsRoles = (roles ?? []).length > 0;
+  const sessionRolesKey = JSON.stringify([...(session?.user?.roles ?? [])].sort());
 
   useEffect(() => {
     let active = true;
@@ -53,6 +110,7 @@ export function Can({ permission, roles, fallback = null, children }: CanProps) 
         return;
       }
 
+      const userId = session.user.id;
       const sessionRoles = session.user.roles ?? [];
 
       if (needsRoles && !sessionMatchesRoles(sessionRoles, requiredFromKey)) {
@@ -71,14 +129,24 @@ export function Can({ permission, roles, fallback = null, children }: CanProps) 
         return;
       }
 
+      touchPermissionCacheUser(userId);
+      const cached = readCachedPermission(userId, permission!);
+      if (cached !== undefined) {
+        if (active) {
+          setAllowed(cached);
+          setChecking(false);
+        }
+        return;
+      }
+
       if (active) setChecking(true);
 
-      const response = await fetch(
-        `/api/admin/check-permission?permission=${encodeURIComponent(permission!)}`,
-        { method: "GET", cache: "no-store" },
-      );
-      const payload = (await response.json()) as { allowed?: boolean };
-      const permitted = response.ok && payload.allowed === true;
+      let permitted = false;
+      try {
+        permitted = await resolvePermission(userId, permission!);
+      } catch {
+        permitted = false;
+      }
 
       if (active) {
         setAllowed(permitted);
@@ -94,7 +162,15 @@ export function Can({ permission, roles, fallback = null, children }: CanProps) 
     return () => {
       active = false;
     };
-  }, [needsPermission, needsRoles, permission, rolesKey, session?.user?.id, session?.user?.roles, status]);
+  }, [
+    needsPermission,
+    needsRoles,
+    permission,
+    rolesKey,
+    session?.user?.id,
+    sessionRolesKey,
+    status,
+  ]);
 
   if (checking) {
     return null;

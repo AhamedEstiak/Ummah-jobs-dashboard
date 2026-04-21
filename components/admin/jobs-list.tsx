@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Can } from "@/components/auth/can";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -69,8 +70,11 @@ function jobTitle(row: JobListRow) {
   return "—";
 }
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function JobsList() {
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, SEARCH_DEBOUNCE_MS);
   const [status, setStatus] = useState<JobStatus | "">("");
   const [categoryId, setCategoryId] = useState("");
   const [districtId, setDistrictId] = useState("");
@@ -154,43 +158,117 @@ export function JobsList() {
     };
   }, [districtId]);
 
-  const load = useCallback(async () => {
-    setError(null);
-    setLoading(true);
-    try {
+  const jobsQuery = useMemo(
+    () => ({
+      page,
+      limit,
+      search: debouncedQ.trim(),
+      status,
+      categoryId,
+      districtId,
+      upazilaId,
+      employmentType,
+    }),
+    [page, limit, debouncedQ, status, categoryId, districtId, upazilaId, employmentType],
+  );
+
+  const jobsFetchIdRef = useRef(0);
+
+  const toJobsListUrl = useCallback(
+    (qForRequest: string) => {
       const u = new URL("/api/admin/jobs", window.location.origin);
-      u.searchParams.set("page", String(page));
-      u.searchParams.set("limit", String(limit));
-      if (q.trim()) u.searchParams.set("q", q.trim());
-      if (status) u.searchParams.set("status", status);
-      if (categoryId) u.searchParams.set("categoryId", categoryId);
-      if (districtId) u.searchParams.set("districtId", districtId);
-      if (upazilaId) u.searchParams.set("upazilaId", upazilaId);
-      if (employmentType) u.searchParams.set("employmentType", employmentType);
-      const res = await fetch(u.toString(), { credentials: "include", cache: "no-store" });
-      const body = (await res.json()) as ListResponse & { error?: string };
-      if (!res.ok) {
-        setError(typeof body.error === "string" ? body.error : `HTTP ${res.status}`);
-        setRows([]);
-        setMeta(null);
-        return;
-      }
-      setRows(body.data ?? []);
-      setMeta(body.meta ?? null);
-    } catch {
-      setError("Failed to load jobs.");
-      setRows([]);
-      setMeta(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [categoryId, districtId, employmentType, limit, page, q, status, upazilaId]);
+      u.searchParams.set("page", String(jobsQuery.page));
+      u.searchParams.set("limit", String(jobsQuery.limit));
+      if (qForRequest) u.searchParams.set("q", qForRequest);
+      if (jobsQuery.status) u.searchParams.set("status", jobsQuery.status);
+      if (jobsQuery.categoryId) u.searchParams.set("categoryId", jobsQuery.categoryId);
+      if (jobsQuery.districtId) u.searchParams.set("districtId", jobsQuery.districtId);
+      if (jobsQuery.upazilaId) u.searchParams.set("upazilaId", jobsQuery.upazilaId);
+      if (jobsQuery.employmentType) u.searchParams.set("employmentType", jobsQuery.employmentType);
+      return u.toString();
+    },
+    [jobsQuery],
+  );
 
   useEffect(() => {
-    queueMicrotask(() => {
-      void load();
-    });
-  }, [load]);
+    const fetchId = ++jobsFetchIdRef.current;
+    const controller = new AbortController();
+    const url = toJobsListUrl(jobsQuery.search);
+
+    void (async () => {
+      setError(null);
+      setLoading(true);
+      try {
+        const res = await fetch(url, {
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const body = (await res.json()) as ListResponse & { error?: string };
+        if (fetchId !== jobsFetchIdRef.current) return;
+        if (!res.ok) {
+          setError(typeof body.error === "string" ? body.error : `HTTP ${res.status}`);
+          setRows([]);
+          setMeta(null);
+          return;
+        }
+        setRows(body.data ?? []);
+        setMeta(body.meta ?? null);
+      } catch (e) {
+        if (fetchId !== jobsFetchIdRef.current) return;
+        if (e instanceof DOMException && e.name === "AbortError") {
+          return;
+        }
+        setError("Failed to load jobs.");
+        setRows([]);
+        setMeta(null);
+      } finally {
+        if (fetchId === jobsFetchIdRef.current) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+      jobsFetchIdRef.current += 1;
+    };
+  }, [jobsQuery, toJobsListUrl]);
+
+  const load = useCallback(
+    async (searchOverride?: string) => {
+      const manualId = ++jobsFetchIdRef.current;
+      const qForRequest = (searchOverride ?? jobsQuery.search).trim();
+      setError(null);
+      setLoading(true);
+      try {
+        const res = await fetch(toJobsListUrl(qForRequest), {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const body = (await res.json()) as ListResponse & { error?: string };
+        if (manualId !== jobsFetchIdRef.current) return;
+        if (!res.ok) {
+          setError(typeof body.error === "string" ? body.error : `HTTP ${res.status}`);
+          setRows([]);
+          setMeta(null);
+          return;
+        }
+        setRows(body.data ?? []);
+        setMeta(body.meta ?? null);
+      } catch {
+        if (manualId !== jobsFetchIdRef.current) return;
+        setError("Failed to load jobs.");
+        setRows([]);
+        setMeta(null);
+      } finally {
+        if (manualId === jobsFetchIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [jobsQuery.search, toJobsListUrl],
+  );
 
   function onDistrictChange(next: string) {
     setDistrictId(next);
@@ -314,7 +392,7 @@ export function JobsList() {
             ))}
           </select>
         </label>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void load()}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => void load(q.trim())}>
           Refresh
         </Button>
       </div>

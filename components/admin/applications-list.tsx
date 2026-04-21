@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { applicationStatusLabel } from "@/components/admin/application-status-pipeline";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,8 @@ type ListResponse = {
 const inputClass =
   "rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none focus:border-zinc-500";
 
+const FILTER_DEBOUNCE_MS = 300;
+
 const APPLICATION_STATUSES: ApplicationStatus[] = [
   "APPLIED",
   "UNDER_REVIEW",
@@ -80,8 +83,10 @@ export type ApplicationsListProps = {
 
 export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, FILTER_DEBOUNCE_MS);
   const [status, setStatus] = useState<ApplicationStatus | "">("");
   const [jobId, setJobId] = useState(initialJobId);
+  const debouncedJobId = useDebouncedValue(jobId, FILTER_DEBOUNCE_MS);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
 
@@ -90,16 +95,18 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (overrides?: { q?: string; jobId?: string }) => {
     setError(null);
     setLoading(true);
     try {
+      const qFor = (overrides?.q ?? debouncedQ).trim();
+      const jobFor = (overrides?.jobId ?? debouncedJobId).trim();
       const sp = new URLSearchParams();
       sp.set("page", String(page));
       sp.set("limit", String(limit));
       if (status) sp.set("status", status);
-      if (jobId.trim()) sp.set("jobId", jobId.trim());
-      if (q.trim()) sp.set("q", q.trim());
+      if (jobFor) sp.set("jobId", jobFor);
+      if (qFor) sp.set("q", qFor);
 
       const res = await fetch(`/api/admin/applications?${sp.toString()}`, {
         credentials: "include",
@@ -121,7 +128,7 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, status, jobId, q]);
+  }, [page, limit, status, debouncedJobId, debouncedQ]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -174,7 +181,12 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
             }}
           />
         </label>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void load()}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => void load({ q: q.trim(), jobId: jobId.trim() })}
+        >
           Refresh
         </Button>
       </div>
