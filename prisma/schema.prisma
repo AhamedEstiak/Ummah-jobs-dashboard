@@ -1,0 +1,439 @@
+// Foundation tables (plan §5.1 core subset + §5.2 RBAC).
+// NextAuth v4 database session + OAuth: Account, Session, VerificationToken (see @next-auth/prisma-adapter).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Auth.js / NextAuth v4 adapter ---
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("account")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_token")
+}
+
+// --- Core user (plan `user`) + NextAuth user fields ---
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+
+  phone         String?   @unique @map("phone")
+  passwordHash  String?   @map("password_hash")
+  userType      UserType  @map("user_type")
+  status        UserStatus @default(ACTIVE)
+  locale        String?   @default("bn")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  accounts Account[]
+  sessions Session[]
+
+  adminUser      AdminUser?
+  employerProfile EmployerProfile?
+  applications   Application[] @relation("ApplicationSeeker")
+  userRoles      UserRole[]
+  rolesGranted   UserRole[] @relation("RoleGrantor")
+  auditLogs      AuditLog[] @relation("AuditActor")
+  settingsUpdated Setting[]
+
+  @@index([status, userType])
+  @@map("user")
+}
+
+enum UserType {
+  SEEKER   @map("seeker")
+  EMPLOYER @map("employer")
+  ADMIN    @map("admin")
+}
+
+enum UserStatus {
+  ACTIVE    @map("active")
+  SUSPENDED @map("suspended")
+  BANNED    @map("banned")
+  PENDING   @map("pending")
+}
+
+enum InstitutionType {
+  MADRASA @map("madrasa")
+  MOSQUE  @map("mosque")
+  SCHOOL  @map("school")
+}
+
+enum EmployerVerificationStatus {
+  UNVERIFIED @map("unverified")
+  PENDING    @map("pending")
+  VERIFIED   @map("verified")
+  REJECTED   @map("rejected")
+}
+
+/// Employer / institution profile (plan §5.1). `user_id` is the employer `User.id`.
+model EmployerProfile {
+  userId String @id @map("user_id")
+
+  institutionNameBn String? @map("institution_name_bn")
+  institutionNameEn String? @map("institution_name_en")
+  institutionType   InstitutionType? @map("institution_type")
+
+  districtId String? @map("district_id")
+  upazilaId  String? @map("upazila_id")
+  address    String?
+  contactPhone String? @map("contact_phone")
+  website      String?
+  foundedYear  Int?    @map("founded_year")
+  logoUrl      String? @map("logo_url")
+  about        String? @db.Text
+
+  verifiedAt   DateTime? @map("verified_at")
+  trustedBadge Boolean   @default(false) @map("trusted_badge")
+
+  verificationStatus          EmployerVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  verificationSubmittedAt     DateTime?                  @map("verification_submitted_at")
+  verificationDecisionReason  String?                    @map("verification_decision_reason") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  district District? @relation(fields: [districtId], references: [id], onDelete: SetNull)
+  upazila  Upazila?  @relation(fields: [upazilaId], references: [id], onDelete: SetNull)
+  jobs     Job[]
+
+  @@index([verificationStatus])
+  @@map("employer_profile")
+}
+
+// --- RBAC (plan §5.2) + admin_user ---
+
+model Role {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  isSystem    Boolean @default(false) @map("is_system")
+
+  permissions     RolePermission[]
+  userRoles       UserRole[]
+  primaryAdmins   AdminUser[]
+
+  @@map("role")
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  slug        String @unique
+  resource    String
+  action      String
+  description String?
+
+  roles RolePermission[]
+
+  @@index([resource, action])
+  @@map("permission")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permission")
+}
+
+model UserRole {
+  userId    String   @map("user_id")
+  roleId    String   @map("role_id")
+  grantedBy String?  @map("granted_by")
+  grantedAt DateTime @default(now()) @map("granted_at")
+
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role    Role  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  grantor User? @relation("RoleGrantor", fields: [grantedBy], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_role")
+}
+
+model AdminUser {
+  userId        String  @id @map("user_id")
+  primaryRoleId String? @map("primary_role_id")
+
+  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  primaryRole Role? @relation(fields: [primaryRoleId], references: [id], onDelete: SetNull)
+
+  @@index([primaryRoleId])
+  @@map("admin_user")
+}
+
+// --- Audit & settings (plan §5.1) ---
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorId        String?  @map("actor_id")
+  action         String
+  resourceType   String   @map("resource_type")
+  resourceId     String?  @map("resource_id")
+  diffJson       Json?    @map("diff_json")
+  ip             String?
+  userAgent      String?  @map("user_agent") @db.Text
+  at             DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, at(sort: Desc)])
+  @@index([resourceType, resourceId])
+  @@map("audit_log")
+}
+
+model Setting {
+  key         String   @id
+  valueJson   Json     @map("value_json")
+  updatedBy   String?  @map("updated_by")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  updater User? @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@map("setting")
+}
+
+// --- Taxonomy & geography (plan §5.1) — jobs will reference category + district + upazila later ---
+
+model District {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  nameBn    String   @map("name_bn")
+  nameEn    String   @map("name_en")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  upazilas          Upazila[]
+  employerProfiles EmployerProfile[]
+  jobs              Job[]
+
+  @@map("district")
+}
+
+model Upazila {
+  id         String   @id @default(cuid())
+  districtId String   @map("district_id")
+  code       String
+  nameBn     String   @map("name_bn")
+  nameEn     String   @map("name_en")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  district          District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  employerProfiles EmployerProfile[]
+  jobs              Job[]
+
+  @@unique([districtId, code])
+  @@index([districtId])
+  @@map("upazila")
+}
+
+model Category {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  nameBn     String    @map("name_bn")
+  nameEn     String    @map("name_en")
+  icon       String?
+  sortOrder  Int       @default(0) @map("sort_order")
+  parentId   String?   @map("parent_id")
+  archivedAt DateTime? @map("archived_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  jobs     Job[]
+
+  @@index([parentId])
+  @@index([archivedAt])
+  @@map("category")
+}
+
+model Skill {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameBn    String   @map("name_bn")
+  nameEn    String   @map("name_en")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("skill")
+}
+
+model Specialization {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameBn    String   @map("name_bn")
+  nameEn    String   @map("name_en")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("specialization")
+}
+
+model Language {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameBn    String   @map("name_bn")
+  nameEn    String   @map("name_en")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("language")
+}
+
+// --- Jobs / khedmot (plan §5.1 `job`) — admin APIs C-5 ---
+
+enum JobStatus {
+  DRAFT     @map("draft")
+  PENDING   @map("pending")
+  APPROVED  @map("approved")
+  REJECTED  @map("rejected")
+  CLOSED    @map("closed")
+  EXPIRED   @map("expired")
+}
+
+enum EmploymentType {
+  FULL_TIME @map("full_time")
+  PART_TIME @map("part_time")
+  SHIFT     @map("shift")
+}
+
+/// Seeker application lifecycle (plan §2.5 `StatusPipeline`).
+enum ApplicationStatus {
+  APPLIED       @map("applied")
+  UNDER_REVIEW  @map("under_review")
+  SHORTLISTED   @map("shortlisted")
+  SELECTED      @map("selected")
+  REJECTED      @map("rejected")
+}
+
+/// Posted job; `employer_id` is `employer_profile.user_id`.
+model Job {
+  id             String @id @default(cuid())
+  employerUserId String @map("employer_id")
+
+  titleBn       String  @map("title_bn")
+  titleEn       String? @map("title_en")
+  descriptionBn String  @map("description_bn") @db.Text
+  descriptionEn String? @map("description_en") @db.Text
+
+  categoryId String  @map("category_id")
+  districtId String? @map("district_id")
+  upazilaId  String? @map("upazila_id")
+
+  employmentType EmploymentType @map("employment_type")
+  isResidential  Boolean        @default(false) @map("is_residential")
+
+  salaryMin      Int?    @map("salary_min")
+  salaryMax      Int?    @map("salary_max")
+  salaryCurrency String  @default("BDT") @map("salary_currency")
+
+  experienceMinYears Int?    @map("experience_min_years")
+  genderRequirement  String? @map("gender_requirement")
+  vacancies          Int     @default(1)
+
+  applicationDeadline DateTime? @map("application_deadline")
+  contactPhone        String?   @map("contact_phone")
+  contactEmail        String?   @map("contact_email")
+
+  status JobStatus @default(DRAFT)
+
+  isFeatured  Boolean @default(false) @map("is_featured")
+  isEmergency Boolean @default(false) @map("is_emergency")
+
+  postedAt   DateTime? @map("posted_at")
+  approvedAt DateTime? @map("approved_at")
+
+  moderationRejectionReason String? @map("moderation_rejection_reason") @db.Text
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  employerProfile EmployerProfile @relation(fields: [employerUserId], references: [userId], onDelete: Cascade)
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  district        District?       @relation(fields: [districtId], references: [id], onDelete: SetNull)
+  upazila         Upazila?        @relation(fields: [upazilaId], references: [id], onDelete: SetNull)
+  applications    Application[]
+
+  @@index([status, postedAt(sort: Desc)])
+  @@index([districtId, upazilaId, status])
+  @@index([categoryId, status])
+  @@index([employerUserId])
+  @@map("job")
+}
+
+/// Job application from a seeker (`seeker_id` → `User.id`).
+model Application {
+  id           String @id @default(cuid())
+  jobId        String @map("job_id")
+  seekerUserId String @map("seeker_id")
+
+  status      ApplicationStatus @default(APPLIED)
+  coverLetter String?           @map("cover_letter") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  job    Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  seeker User @relation("ApplicationSeeker", fields: [seekerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, seekerUserId])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([jobId])
+  @@index([seekerUserId])
+  @@map("application")
+}

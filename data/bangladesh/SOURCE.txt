@@ -1,0 +1,3 @@
+Bangladesh district and upazila JSON copied from:
+https://github.com/ifahimreza/bangladesh-geojson
+Files: bd-districts.json, bd-upazilas.json (upstream “id” fields are used as stable `code` values in our schema).

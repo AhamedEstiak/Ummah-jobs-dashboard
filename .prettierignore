@@ -1,0 +1,11 @@
+.next
+node_modules
+ADMIN_DASHBOARD_PLAN.md
+AGENTS.md
+CLAUDE.md
+out
+build
+package-lock.json
+pnpm-lock.yaml
+*.min.js
+*.min.css

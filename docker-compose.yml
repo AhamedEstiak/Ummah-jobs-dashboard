@@ -1,0 +1,47 @@
+# Local development databases (see ADMIN_DASHBOARD_PLAN).
+#
+# Start: docker compose up -d
+# Stop:  docker compose down
+#
+# DATABASE_URL when this service owns port 5432 (stop local Postgres first, or map another host port):
+#   postgresql://ummah:ummah_dev@localhost:5432/ummah_jobs
+#
+# REDIS_URL (optional — cache/queues later):
+#   redis://localhost:6379
+#
+# Verify Postgres from the host (after npm install):
+#   DATABASE_URL='postgresql://ummah:ummah_dev@localhost:5432/ummah_jobs' npm run db:smoke
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ummah
+      POSTGRES_PASSWORD: ummah_dev
+      POSTGRES_DB: ummah_jobs
+    ports:
+      - "5432:5432"
+    volumes:
+      - ummah_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ummah -d ummah_jobs"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - ummah_redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  ummah_postgres_data:
+  ummah_redis_data:
