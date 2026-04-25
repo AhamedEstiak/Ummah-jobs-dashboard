@@ -35,14 +35,16 @@ export async function POST(request: Request) {
 
   try {
     const passwordHash = await hash(password, 10);
+    const institutionTypeByApi: Record<string, InstitutionType> = {
+      madrasa: InstitutionType.MADRASA,
+      mosque: InstitutionType.MOSQUE,
+      school: InstitutionType.SCHOOL,
+      islamic_center: InstitutionType.ISLAMIC_CENTER,
+      hafez_khana: InstitutionType.HAFEZ_KHANA,
+      maktab: InstitutionType.MAKTAB,
+    };
     const institutionTypePrisma =
-      institution_type === "madrasa"
-        ? InstitutionType.MADRASA
-        : institution_type === "mosque"
-          ? InstitutionType.MOSQUE
-          : institution_type === "school"
-            ? InstitutionType.SCHOOL
-            : undefined;
+      institution_type !== undefined ? institutionTypeByApi[institution_type] : undefined;
 
     const user =
       user_type === "employer"

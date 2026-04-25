@@ -11,7 +11,9 @@ export const mobileRegisterBodySchema = z.object({
   user_type: z.enum(["seeker", "employer"]).default("seeker"),
   institution_name_bn: z.string().trim().max(500).optional(),
   institution_name_en: z.string().trim().max(500).optional(),
-  institution_type: z.enum(["madrasa", "mosque", "school"]).optional(),
+  institution_type: z
+    .enum(["madrasa", "mosque", "school", "islamic_center", "hafez_khana", "maktab"])
+    .optional(),
 });
 
 export const mobileLoginBodySchema = z.object({

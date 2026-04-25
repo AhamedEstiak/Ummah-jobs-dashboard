@@ -19,12 +19,15 @@ const employmentTypeApiSchema = z.enum(["full_time", "part_time", "shift"]).tran
 });
 
 const institutionTypeApiSchema = z
-  .enum(["madrasa", "mosque", "school"])
+  .enum(["madrasa", "mosque", "school", "islamic_center", "hafez_khana", "maktab"])
   .transform((v): InstitutionType => {
     const map = {
       madrasa: InstitutionType.MADRASA,
       mosque: InstitutionType.MOSQUE,
       school: InstitutionType.SCHOOL,
+      islamic_center: InstitutionType.ISLAMIC_CENTER,
+      hafez_khana: InstitutionType.HAFEZ_KHANA,
+      maktab: InstitutionType.MAKTAB,
     } as const;
     return map[v];
   });
@@ -159,6 +162,19 @@ export const employerVerifyBodySchema = z
   .object({
     document_urls: z.array(z.string().trim().url().max(2048)).min(1).max(20),
     notes: z.string().trim().max(5000).optional(),
+  })
+  .strict();
+
+const allowedVerificationMimeType = z.enum([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+
+export const employerVerifyPresignBodySchema = z
+  .object({
+    file_name: z.string().trim().min(3).max(255),
+    content_type: allowedVerificationMimeType,
   })
   .strict();
 

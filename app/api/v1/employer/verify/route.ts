@@ -6,6 +6,7 @@ import { publicError } from "@/lib/api/public/errors";
 import { requireEmployerAuth } from "@/lib/api/mobile/require-employer";
 import { prisma } from "@/lib/db/prisma";
 import { EmployerVerificationStatus } from "@/lib/generated/prisma/enums";
+import { isAllowedVerificationDocumentUrl } from "@/lib/storage/verification-documents";
 
 export async function POST(request: Request) {
   const auth = await requireEmployerAuth(request);
@@ -21,6 +22,10 @@ export async function POST(request: Request) {
   const parsed = employerVerifyBodySchema.safeParse(json);
   if (!parsed.success) {
     return publicError(400, "validation_error", "Invalid verification payload.", parsed.error.flatten());
+  }
+  const hasInvalidUrl = parsed.data.document_urls.some((url) => !isAllowedVerificationDocumentUrl(url));
+  if (hasInvalidUrl) {
+    return publicError(400, "invalid_document_url", "Verification documents must use approved storage URLs.");
   }
 
   const profile = auth.ctx.user.employerProfile;

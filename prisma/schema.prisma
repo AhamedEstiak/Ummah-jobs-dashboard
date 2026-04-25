@@ -106,9 +106,12 @@ enum UserStatus {
 }
 
 enum InstitutionType {
-  MADRASA @map("madrasa")
-  MOSQUE  @map("mosque")
-  SCHOOL  @map("school")
+  MADRASA         @map("madrasa")
+  MOSQUE          @map("mosque")
+  SCHOOL          @map("school")
+  ISLAMIC_CENTER  @map("islamic_center")
+  HAFEZ_KHANA     @map("hafez_khana")
+  MAKTAB          @map("maktab")
 }
 
 enum EmployerVerificationStatus {

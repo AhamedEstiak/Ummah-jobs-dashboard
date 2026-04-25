@@ -37,6 +37,7 @@ export type InstitutionDetailEmployerProfile = {
   verificationStatus: EmployerVerificationStatus;
   verificationSubmittedAt: string | null;
   verificationDecisionReason: string | null;
+  verificationDocuments: unknown | null;
   district: GeoRef | null;
   upazila: GeoRef | null;
 };
@@ -267,7 +268,10 @@ export function InstitutionDetail({ institutionUserId }: InstitutionDetailProps)
         </dl>
       </section>
 
-      <DocumentViewer logoUrl={p?.logoUrl ?? null} />
+      <DocumentViewer
+        logoUrl={p?.logoUrl ?? null}
+        verificationDocuments={p?.verificationDocuments ?? null}
+      />
 
       <Can permission="employer:verify">
         {vStatus === "PENDING" ? (

@@ -9,7 +9,7 @@ export default async function AdminInstitutionsPage() {
       <div className="space-y-1">
         <h1 className="text-xl font-semibold text-zinc-900">Institutions</h1>
         <p className="text-sm text-zinc-600">
-          Employer accounts (madrasa, mosque, school). Data from{" "}
+          Employer accounts across institution types. Data from{" "}
           <code className="rounded bg-zinc-100 px-1 text-xs">GET /api/admin/institutions</code>.
         </p>
       </div>

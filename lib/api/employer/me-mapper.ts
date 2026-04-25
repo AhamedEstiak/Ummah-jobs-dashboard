@@ -39,6 +39,8 @@ export function mapEmployerMeResponse(user: EmployerMeUserPayload) {
       about: p?.about ?? null,
       verification_status: p ? verificationStatusToApi(p.verificationStatus) : "unverified",
       verification_submitted_at: p?.verificationSubmittedAt?.toISOString() ?? null,
+      verification_decision_reason: p?.verificationDecisionReason ?? null,
+      verification_reject_reason: p?.verificationDecisionReason ?? null,
       trusted_badge: p?.trustedBadge ?? false,
     },
   };
