@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { publicError } from "@/lib/api/public/errors";
 import { mobileLogoutBodySchema } from "@/lib/api/mobile/schemas";
 import { revokeAllRefreshTokensForUser, revokeRefreshTokenByRaw } from "@/lib/api/mobile/refresh-token";
-import { requireSeekerAuth } from "@/lib/api/mobile/require-seeker";
+import { requireMobileUserAuth } from "@/lib/api/mobile/require-mobile-user";
 
 export async function POST(request: Request) {
   let json: unknown = {};
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const { refresh_token, revoke_all } = parsed.data;
 
   if (revoke_all) {
-    const auth = await requireSeekerAuth(request);
+    const auth = await requireMobileUserAuth(request);
     if (!auth.ok) return auth.response;
     await revokeAllRefreshTokensForUser(auth.ctx.user.id);
     return NextResponse.json({ data: { ok: true } });

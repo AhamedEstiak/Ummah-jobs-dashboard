@@ -14,6 +14,7 @@ export const GET = withAuth(
       limit: sp.get("limit") ?? undefined,
       status: sp.get("status") ?? undefined,
       jobId: sp.get("jobId") ?? undefined,
+      jobQ: sp.get("jobQ") ?? undefined,
       seekerUserId: sp.get("seekerUserId") ?? undefined,
       q: sp.get("q") ?? undefined,
     };
@@ -26,12 +27,22 @@ export const GET = withAuth(
       );
     }
 
-    const { page, limit, status, jobId, seekerUserId, q } = parsed.data;
+    const { page, limit, status, jobId, jobQ, seekerUserId, q } = parsed.data;
     const skip = (page - 1) * limit;
 
     const where: Prisma.ApplicationWhereInput = {
       ...(status ? { status } : {}),
       ...(jobId ? { jobId } : {}),
+      ...(jobQ
+        ? {
+            job: {
+              OR: [
+                { titleEn: { contains: jobQ, mode: "insensitive" } },
+                { titleBn: { contains: jobQ, mode: "insensitive" } },
+              ],
+            },
+          }
+        : {}),
       ...(seekerUserId ? { seekerUserId } : {}),
       ...(q
         ? {

@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/protected-sample", label: "Protected Sample" },
   { href: "/admin/audit-log", label: "Audit Log" },
   { href: "/admin/roles", label: "Roles" },
   { href: "/admin/categories", label: "Categories" },

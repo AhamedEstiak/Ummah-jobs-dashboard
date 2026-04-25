@@ -4,9 +4,10 @@ import { NextResponse } from "next/server";
 import { publicError } from "@/lib/api/public/errors";
 import { issueMobileSessionTokens } from "@/lib/api/mobile/issue-session";
 import { mapMobileAuthUserResponse } from "@/lib/api/mobile/me-mapper";
+import { pickActiveRole } from "@/lib/api/mobile/pick-active-role";
 import { mobileLoginBodySchema } from "@/lib/api/mobile/schemas";
 import { prisma } from "@/lib/db/prisma";
-import { UserStatus, UserType } from "@/lib/generated/prisma/enums";
+import { UserStatus } from "@/lib/generated/prisma/enums";
 
 export async function POST(request: Request) {
   let json: unknown;
@@ -22,13 +23,11 @@ export async function POST(request: Request) {
   }
 
   const { email, password, user_type } = parsed.data;
-  const userType = user_type === "employer" ? UserType.EMPLOYER : UserType.SEEKER;
 
   const user = await prisma.user.findFirst({
     where: {
       email,
       deletedAt: null,
-      userType,
       status: UserStatus.ACTIVE,
     },
     include: { seekerProfile: true, employerProfile: true },
@@ -44,10 +43,17 @@ export async function POST(request: Request) {
   }
 
   const tokens = await issueMobileSessionTokens(user.id);
+  const activeRole = pickActiveRole(user.roles, user_type ?? null);
+  const requestedRole = user_type ?? null;
+  const requestedRoleHonored =
+    requestedRole === null || activeRole === requestedRole;
 
   return NextResponse.json({
     data: {
-      user: mapMobileAuthUserResponse(user),
+      user: mapMobileAuthUserResponse(user, activeRole),
+      active_role: activeRole,
+      requested_role: requestedRole,
+      requested_role_honored: requestedRoleHonored,
       ...tokens,
     },
   });

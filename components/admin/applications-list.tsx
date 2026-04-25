@@ -29,7 +29,7 @@ type SeekerRef = {
   name: string | null;
   email: string | null;
   phone: string | null;
-  userType: string;
+  roles: string[];
   status: string;
 };
 
@@ -67,13 +67,13 @@ function jobTitle(row: ApplicationListRow) {
   const bn = row.job.titleBn?.trim();
   if (en) return en;
   if (bn) return bn;
-  return `Job ${row.job.id.slice(0, 8)}`;
+  return "Untitled job";
 }
 
 function seekerLabel(row: ApplicationListRow) {
   const n = row.seeker.name?.trim();
   if (n) return n;
-  return row.seeker.email ?? row.seeker.phone ?? row.seeker.id.slice(0, 8);
+  return row.seeker.email ?? row.seeker.phone ?? "Unnamed seeker";
 }
 
 export type ApplicationsListProps = {
@@ -85,8 +85,11 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
   const [q, setQ] = useState("");
   const debouncedQ = useDebouncedValue(q, FILTER_DEBOUNCE_MS);
   const [status, setStatus] = useState<ApplicationStatus | "">("");
-  const [jobId, setJobId] = useState(initialJobId);
+  /** Deep-link filter from `?jobId=`; not shown as a CUID field in the UI. */
+  const [jobId] = useState(initialJobId);
   const debouncedJobId = useDebouncedValue(jobId, FILTER_DEBOUNCE_MS);
+  const [jobQ, setJobQ] = useState("");
+  const debouncedJobQ = useDebouncedValue(jobQ, FILTER_DEBOUNCE_MS);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
 
@@ -95,17 +98,19 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async (overrides?: { q?: string; jobId?: string }) => {
+  const load = useCallback(async (overrides?: { q?: string; jobId?: string; jobQ?: string }) => {
     setError(null);
     setLoading(true);
     try {
       const qFor = (overrides?.q ?? debouncedQ).trim();
       const jobFor = (overrides?.jobId ?? debouncedJobId).trim();
+      const jobTitleFor = (overrides?.jobQ ?? debouncedJobQ).trim();
       const sp = new URLSearchParams();
       sp.set("page", String(page));
       sp.set("limit", String(limit));
       if (status) sp.set("status", status);
       if (jobFor) sp.set("jobId", jobFor);
+      if (jobTitleFor) sp.set("jobQ", jobTitleFor);
       if (qFor) sp.set("q", qFor);
 
       const res = await fetch(`/api/admin/applications?${sp.toString()}`, {
@@ -128,7 +133,7 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, status, debouncedJobId, debouncedQ]);
+  }, [page, limit, status, debouncedJobId, debouncedJobQ, debouncedQ]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -170,13 +175,13 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
           </select>
         </label>
         <label className="flex min-w-[200px] flex-col gap-1 text-xs">
-          <span className="font-medium text-zinc-600">Job id</span>
+          <span className="font-medium text-zinc-600">Job title</span>
           <input
             className={inputClass}
-            value={jobId}
-            placeholder="CUID filter"
+            value={jobQ}
+            placeholder="Search English or Bengali title"
             onChange={(e) => {
-              setJobId(e.target.value);
+              setJobQ(e.target.value);
               setPage(1);
             }}
           />
@@ -185,7 +190,7 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
           type="button"
           variant="secondary"
           size="sm"
-          onClick={() => void load({ q: q.trim(), jobId: jobId.trim() })}
+          onClick={() => void load({ q: q.trim(), jobId: jobId.trim(), jobQ: jobQ.trim() })}
         >
           Refresh
         </Button>
@@ -227,11 +232,11 @@ export function ApplicationsList({ initialJobId = "" }: ApplicationsListProps) {
                   <tr key={row.id} className="hover:bg-zinc-50">
                     <td className="px-4 py-3">
                       <div className="font-medium text-zinc-900">{seekerLabel(row)}</div>
-                      <div className="text-xs text-zinc-500">
-                        <Link href={`/admin/users/${row.seeker.id}`} className="underline">
-                          {row.seeker.id.slice(0, 12)}…
-                        </Link>
-                      </div>
+                      {row.seeker.email || row.seeker.phone ? (
+                        <div className="text-xs text-zinc-500">
+                          {row.seeker.email ?? row.seeker.phone}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-zinc-700">
                       <div>{jobTitle(row)}</div>

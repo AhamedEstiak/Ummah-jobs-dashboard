@@ -10,7 +10,7 @@ export const GET = withAuth(
     const rows = await prisma.employerProfile.findMany({
       where: {
         verificationStatus: EmployerVerificationStatus.PENDING,
-        user: { userType: UserType.EMPLOYER, deletedAt: null },
+        user: { roles: { has: UserType.EMPLOYER }, deletedAt: null },
       },
       include: {
         ...institutionProfileInclude,

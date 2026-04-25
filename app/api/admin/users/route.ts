@@ -17,7 +17,7 @@ const userListSelect = {
   emailVerified: true,
   image: true,
   phone: true,
-  userType: true,
+  roles: true,
   status: true,
   locale: true,
   createdAt: true,
@@ -50,7 +50,7 @@ export const GET = withAuth(
 
     const where: Prisma.UserWhereInput = {
       deletedAt: null,
-      ...(userType ? { userType } : {}),
+      ...(userType ? { roles: { has: userType } } : {}),
       ...(status ? { status } : {}),
       ...(q
         ? {
@@ -121,7 +121,7 @@ export const POST = withAuth(
             email,
             passwordHash,
             name: name ?? null,
-            userType: UserType.ADMIN,
+            roles: [UserType.ADMIN],
             status: UserStatus.ACTIVE,
             locale: localeValue,
           },
@@ -132,7 +132,7 @@ export const POST = withAuth(
             emailVerified: true,
             image: true,
             phone: true,
-            userType: true,
+            roles: true,
             status: true,
             locale: true,
             createdAt: true,
@@ -163,7 +163,7 @@ export const POST = withAuth(
         action: "user.create",
         resourceType: "user",
         resourceId: created.id,
-        diffJson: { email: created.email, userType: created.userType, roleSlug: role.slug },
+        diffJson: { email: created.email, roles: created.roles, roleSlug: role.slug },
       });
 
       return NextResponse.json({ data: created }, { status: 201 });

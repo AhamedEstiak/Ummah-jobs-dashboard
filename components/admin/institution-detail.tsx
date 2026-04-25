@@ -179,8 +179,7 @@ export function InstitutionDetail({ institutionUserId }: InstitutionDetailProps)
             Account: {row.email ?? "—"} · {row.phone ?? "—"}
           </p>
           <p className="mt-1 text-xs text-zinc-500">
-            User id <code className="rounded bg-zinc-100 px-1">{row.id}</code> · Status{" "}
-            <span className="font-medium text-zinc-700">{row.status}</span>
+            Status <span className="font-medium text-zinc-700">{row.status}</span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

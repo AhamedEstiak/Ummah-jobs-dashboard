@@ -75,7 +75,7 @@ export function InstitutionVerificationQueue() {
     const bn = row.institutionNameBn?.trim();
     if (en) return en;
     if (bn) return bn;
-    return row.user.name ?? row.user.email ?? row.userId;
+    return row.user.name ?? row.user.email ?? "Unnamed institution";
   }
 
   return (

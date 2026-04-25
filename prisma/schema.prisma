@@ -64,7 +64,8 @@ model User {
 
   phone         String?   @unique @map("phone")
   passwordHash  String?   @map("password_hash")
-  userType      UserType  @map("user_type")
+  /// Mobile account capabilities (seeker / employer / admin). Distinct from RBAC `user_role` join table.
+  roles         UserType[] @default([SEEKER]) @map("roles")
   status        UserStatus @default(ACTIVE)
   locale        String?   @default("bn")
   createdAt     DateTime  @default(now()) @map("created_at")
@@ -87,7 +88,7 @@ model User {
   auditLogs      AuditLog[] @relation("AuditActor")
   settingsUpdated Setting[]
 
-  @@index([status, userType])
+  @@index([status])
   @@map("user")
 }
 

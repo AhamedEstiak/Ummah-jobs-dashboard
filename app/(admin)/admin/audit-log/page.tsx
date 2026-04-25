@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { auditResourceMapKey, resolveAuditResourceLabels } from "@/lib/api/admin/audit-resource-labels";
 import { prisma } from "@/lib/db/prisma";
 import { requirePermission } from "@/lib/auth/require-role";
 
@@ -41,6 +42,8 @@ export default async function AuditLogPage({ searchParams }: AuditLogPageProps) 
     prisma.auditLog.count(),
   ]);
 
+  const resourceLabels = await resolveAuditResourceLabels(rows);
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hasPrev = page > 1;
   const hasNext = page < totalPages;
@@ -62,30 +65,43 @@ export default async function AuditLogPage({ searchParams }: AuditLogPageProps) 
               <th className="px-3 py-2 font-medium">Actor</th>
               <th className="px-3 py-2 font-medium">Action</th>
               <th className="px-3 py-2 font-medium">Resource</th>
-              <th className="px-3 py-2 font-medium">Resource ID</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-zinc-500">
+                <td colSpan={4} className="px-3 py-6 text-center text-zinc-500">
                   No audit rows yet.
                 </td>
               </tr>
             ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="align-top">
-                  <td className="whitespace-nowrap px-3 py-2 text-zinc-700">
-                    {row.at.toISOString()}
-                  </td>
-                  <td className="px-3 py-2 text-zinc-700">
-                    {row.actor?.email ?? row.actor?.name ?? row.actorId ?? "system"}
-                  </td>
-                  <td className="px-3 py-2 font-medium text-zinc-900">{row.action}</td>
-                  <td className="px-3 py-2 text-zinc-700">{row.resourceType}</td>
-                  <td className="px-3 py-2 text-zinc-700">{row.resourceId ?? "-"}</td>
-                </tr>
-              ))
+              rows.map((row) => {
+                const actorLabel = row.actor
+                  ? row.actor.name?.trim() ||
+                    row.actor.email?.trim() ||
+                    "Unnamed user"
+                  : row.actorId
+                    ? "(deleted user)"
+                    : "system";
+                const key = auditResourceMapKey(row.resourceType, row.resourceId);
+                const resolved = key ? resourceLabels.get(key) : undefined;
+                const resourceLabel =
+                  !row.resourceId
+                    ? "—"
+                    : resolved
+                      ? `${row.resourceType} — ${resolved}`
+                      : `${row.resourceType} — (deleted)`;
+                return (
+                  <tr key={row.id} className="align-top">
+                    <td className="whitespace-nowrap px-3 py-2 text-zinc-700">
+                      {row.at.toISOString()}
+                    </td>
+                    <td className="px-3 py-2 text-zinc-700">{actorLabel}</td>
+                    <td className="px-3 py-2 font-medium text-zinc-900">{row.action}</td>
+                    <td className="px-3 py-2 text-zinc-700">{resourceLabel}</td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

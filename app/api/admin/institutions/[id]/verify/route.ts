@@ -17,11 +17,11 @@ export const POST = withAuth<RouteContext>(
     const profile = await prisma.employerProfile.findUnique({
       where: { userId: id },
       include: {
-        user: { select: { id: true, userType: true, deletedAt: true } },
+        user: { select: { id: true, roles: true, deletedAt: true } },
       },
     });
 
-    if (!profile || profile.user.deletedAt !== null || profile.user.userType !== UserType.EMPLOYER) {
+    if (!profile || profile.user.deletedAt !== null || !profile.user.roles.includes(UserType.EMPLOYER)) {
       return NextResponse.json({ error: "Not found." }, { status: 404 });
     }
 

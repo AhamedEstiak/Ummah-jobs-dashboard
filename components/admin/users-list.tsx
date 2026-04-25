@@ -17,7 +17,7 @@ export type UserListRow = {
   emailVerified: string | null;
   image: string | null;
   phone: string | null;
-  userType: UserType;
+  roles: UserType[];
   status: UserStatus;
   locale: string | null;
   createdAt: string;

@@ -50,7 +50,7 @@ export type ApplicationDetailData = {
     name: string | null;
     email: string | null;
     phone: string | null;
-    userType: string;
+    roles: string[];
     status: UserStatus;
     createdAt: string;
   };
@@ -74,7 +74,7 @@ function jobTitle(d: ApplicationDetailData) {
   const bn = d.job.titleBn?.trim();
   if (en) return en;
   if (bn) return bn;
-  return `Job ${d.job.id.slice(0, 8)}`;
+  return "Untitled job";
 }
 
 export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
@@ -169,11 +169,15 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
             {inst} · Job status <span className="font-medium text-zinc-800">{row.job.status}</span>
           </p>
           <p className="mt-1 text-xs text-zinc-500">
-            Application{" "}
-            <code className="rounded bg-zinc-100 px-1">{row.id}</code> · Seeker{" "}
+            Seeker:{" "}
             <Link href={`/admin/users/${row.seekerUserId}`} className="text-zinc-700 underline">
-              {row.seekerUserId}
+              {row.seeker.name?.trim() ||
+                row.seeker.email?.trim() ||
+                row.seeker.phone?.trim() ||
+                "Unnamed seeker"}
             </Link>
+            {" · Submitted "}
+            {fmtDate(row.createdAt)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

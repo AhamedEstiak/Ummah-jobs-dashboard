@@ -14,7 +14,8 @@ export type DashboardAuditRow = {
   atIso: string;
   action: string;
   resourceType: string;
-  resourceId: string | null;
+  /** Resolved human label for the audited resource, or null when there is no resource id. */
+  resourceLabel: string | null;
   actorLabel: string;
 };
 
@@ -253,7 +254,9 @@ export function DashboardHome({
                   <p className="font-medium text-zinc-900">{row.action}</p>
                   <p className="text-xs text-zinc-500">
                     {formatShortDate(row.atIso)} · {row.actorLabel} · {row.resourceType}
-                    {row.resourceId ? ` #${row.resourceId}` : ""}
+                    {row.resourceLabel != null
+                      ? ` — ${row.resourceLabel}`
+                      : ""}
                   </p>
                 </li>
               ))}

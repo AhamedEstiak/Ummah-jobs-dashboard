@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, Suspense, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -11,6 +11,20 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const hasSensitiveParams =
+      searchParams.has("email") || searchParams.has("password");
+    if (!hasSensitiveParams) {
+      return;
+    }
+
+    const sanitizedParams = new URLSearchParams(searchParams.toString());
+    sanitizedParams.delete("email");
+    sanitizedParams.delete("password");
+    const sanitizedQuery = sanitizedParams.toString();
+    router.replace(sanitizedQuery ? `/login?${sanitizedQuery}` : "/login");
+  }, [router, searchParams]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +58,7 @@ function LoginForm() {
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 p-6">
       <form
         onSubmit={onSubmit}
+        method="post"
         className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-sm"
       >
         <div className="space-y-1">

@@ -69,6 +69,9 @@ export function mapEmployerJobSummary(row: EmployerJobListRow) {
     moderation_rejection_reason: row.moderationRejectionReason,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
+    category_id: row.category?.id ?? null,
+    district_id: row.district?.id ?? null,
+    upazila_id: row.upazila?.id ?? null,
     category: row.category
       ? {
           id: row.category.id,
@@ -78,6 +81,8 @@ export function mapEmployerJobSummary(row: EmployerJobListRow) {
         }
       : null,
     location: {
+      district_id: row.district?.id ?? null,
+      upazila_id: row.upazila?.id ?? null,
       district_bn: row.district?.nameBn ?? null,
       district_en: row.district?.nameEn ?? null,
       upazila_bn: row.upazila?.nameBn ?? null,

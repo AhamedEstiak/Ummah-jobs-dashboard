@@ -17,7 +17,7 @@ const detailSelect = {
   emailVerified: true,
   image: true,
   phone: true,
-  userType: true,
+  roles: true,
   status: true,
   locale: true,
   createdAt: true,
@@ -34,7 +34,7 @@ export const GET = withAuth<RouteContext>(
     }
 
     const row = await prisma.user.findFirst({
-      where: { id, deletedAt: null, userType: UserType.EMPLOYER },
+      where: { id, deletedAt: null, roles: { has: UserType.EMPLOYER } },
       select: detailSelect,
     });
 
@@ -55,7 +55,7 @@ export const PATCH = withAuth<RouteContext>(
     }
 
     const employerUser = await prisma.user.findFirst({
-      where: { id, deletedAt: null, userType: UserType.EMPLOYER },
+      where: { id, deletedAt: null, roles: { has: UserType.EMPLOYER } },
       select: { id: true },
     });
     if (!employerUser) {
@@ -177,7 +177,7 @@ export const PATCH = withAuth<RouteContext>(
     });
 
     const row = await prisma.user.findFirst({
-      where: { id, deletedAt: null, userType: UserType.EMPLOYER },
+      where: { id, deletedAt: null, roles: { has: UserType.EMPLOYER } },
       select: detailSelect,
     });
 

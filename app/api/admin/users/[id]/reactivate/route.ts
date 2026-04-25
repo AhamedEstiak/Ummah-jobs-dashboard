@@ -40,7 +40,7 @@ export const POST = withAuth<RouteContext>(
         emailVerified: true,
         image: true,
         phone: true,
-        userType: true,
+        roles: true,
         status: true,
         locale: true,
         createdAt: true,

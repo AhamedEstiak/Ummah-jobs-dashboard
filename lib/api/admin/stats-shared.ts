@@ -135,11 +135,14 @@ export async function fetchUserAggregateCounts(): Promise<{
   const byStatus = zeroUserStatusCounts();
 
   const [typeRows, statusRows, total] = await Promise.all([
-    prisma.user.groupBy({
-      by: ["userType"],
-      where: { deletedAt: null },
-      _count: { _all: true },
-    }),
+    prisma.$queryRaw<Array<{ role: UserType; count: bigint }>>(
+      Prisma.sql`
+        SELECT r AS role, COUNT(*)::bigint AS count
+        FROM "user" u, unnest(u.roles) AS r
+        WHERE u.deleted_at IS NULL
+        GROUP BY r
+      `,
+    ),
     prisma.user.groupBy({
       by: ["status"],
       where: { deletedAt: null },
@@ -149,7 +152,7 @@ export async function fetchUserAggregateCounts(): Promise<{
   ]);
 
   for (const r of typeRows) {
-    byType[r.userType] = r._count._all;
+    byType[r.role] = Number(r.count);
   }
   for (const r of statusRows) {
     byStatus[r.status] = r._count._all;

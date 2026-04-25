@@ -362,12 +362,12 @@ async function seedSuperAdminFromEnv(superAdminRoleId: string) {
 
   const existing = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, userType: true },
+    select: { id: true, roles: true },
   });
 
-  if (existing && existing.userType !== UserType.ADMIN) {
+  if (existing && !existing.roles.includes(UserType.ADMIN)) {
     throw new Error(
-      `Cannot seed super admin: user with email ${email} exists with user_type ${existing.userType}.`,
+      `Cannot seed super admin: user with email ${email} exists with roles ${existing.roles.join(", ")}.`,
     );
   }
 
@@ -379,7 +379,7 @@ async function seedSuperAdminFromEnv(superAdminRoleId: string) {
           email,
           passwordHash,
           name: "Super Admin",
-          userType: UserType.ADMIN,
+          roles: [UserType.ADMIN],
           status: UserStatus.ACTIVE,
           locale: "bn",
         },
@@ -392,7 +392,7 @@ async function seedSuperAdminFromEnv(superAdminRoleId: string) {
       where: { id: userId },
       data: {
         passwordHash,
-        userType: UserType.ADMIN,
+        roles: [UserType.ADMIN],
         status: UserStatus.ACTIVE,
         deletedAt: null,
       },

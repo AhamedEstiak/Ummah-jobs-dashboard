@@ -52,7 +52,7 @@ export async function POST(request: Request) {
               passwordHash,
               name: name ?? null,
               phone: phone ?? null,
-              userType: UserType.EMPLOYER,
+              roles: [UserType.EMPLOYER],
               status: UserStatus.ACTIVE,
               locale: locale ?? "bn",
               employerProfile: {
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
               passwordHash,
               name: name ?? null,
               phone: phone ?? null,
-              userType: UserType.SEEKER,
+              roles: [UserType.SEEKER],
               status: UserStatus.ACTIVE,
               locale: locale ?? "bn",
               seekerProfile: {
@@ -84,11 +84,13 @@ export async function POST(request: Request) {
           });
 
     const tokens = await issueMobileSessionTokens(user.id);
+    const activeRole = user_type === "employer" ? ("employer" as const) : ("seeker" as const);
 
     return NextResponse.json(
       {
         data: {
-          user: mapMobileAuthUserResponse(user),
+          user: mapMobileAuthUserResponse(user, activeRole),
+          active_role: activeRole,
           ...tokens,
         },
       },

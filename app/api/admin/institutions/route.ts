@@ -12,7 +12,7 @@ const listSelect = {
   name: true,
   email: true,
   phone: true,
-  userType: true,
+  roles: true,
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -42,7 +42,7 @@ export const GET = withAuth(
 
     const where: Prisma.UserWhereInput = {
       deletedAt: null,
-      userType: UserType.EMPLOYER,
+      roles: { has: UserType.EMPLOYER },
       ...(verificationStatus
         ? { employerProfile: { is: { verificationStatus } } }
         : {}),

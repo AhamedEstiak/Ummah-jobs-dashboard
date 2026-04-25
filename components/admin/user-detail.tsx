@@ -19,7 +19,7 @@ export type UserDetailData = {
   emailVerified: string | null;
   image: string | null;
   phone: string | null;
-  userType: UserType;
+  roles: UserType[];
   status: UserStatus;
   locale: string | null;
   createdAt: string;
@@ -188,9 +188,11 @@ export function UserDetail({ userId }: UserDetailProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-zinc-900">{user.name ?? user.email ?? user.id}</h2>
+          <h2 className="text-lg font-semibold text-zinc-900">
+            {user.name ?? user.email ?? user.phone ?? "Unnamed user"}
+          </h2>
           <p className="text-sm text-zinc-600">
-            {user.userType} · {user.status}
+            {user.roles.join(", ")} · {user.status}
             {user.email ? ` · ${user.email}` : ""}
           </p>
         </div>

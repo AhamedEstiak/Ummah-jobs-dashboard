@@ -1,4 +1,5 @@
 import { DashboardHome, type DashboardAuditRow } from "@/components/admin/dashboard-home";
+import { auditResourceMapKey, resolveAuditResourceLabels } from "@/lib/api/admin/audit-resource-labels";
 import { fetchAdminStatsFromApi } from "@/lib/api/admin/dashboard-server-fetch";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireRole } from "@/lib/auth/require-role";
@@ -31,14 +32,26 @@ export default async function AdminDashboardPage() {
         actor: { select: { id: true, email: true, name: true } },
       },
     });
-    auditRows = rows.map((row) => ({
-      id: row.id,
-      atIso: row.at.toISOString(),
-      action: row.action,
-      resourceType: row.resourceType,
-      resourceId: row.resourceId,
-      actorLabel: row.actor?.email ?? row.actor?.name ?? row.actorId ?? "system",
-    }));
+    const resourceLabels = await resolveAuditResourceLabels(rows);
+    auditRows = rows.map((row) => {
+      const actorLabel = row.actor
+        ? row.actor.name?.trim() || row.actor.email?.trim() || "Unnamed user"
+        : row.actorId
+          ? "(deleted user)"
+          : "system";
+      const key = auditResourceMapKey(row.resourceType, row.resourceId);
+      const resolved = key ? resourceLabels.get(key) : undefined;
+      const resourceLabel =
+        row.resourceId == null ? null : resolved ?? "(deleted)";
+      return {
+        id: row.id,
+        atIso: row.at.toISOString(),
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceLabel,
+        actorLabel,
+      };
+    });
   }
 
   return (

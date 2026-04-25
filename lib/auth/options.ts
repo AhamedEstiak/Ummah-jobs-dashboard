@@ -5,6 +5,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { logAudit } from "@/lib/audit/log-audit";
 import { ADMIN_PANEL_ROLE_SLUG_SET } from "@/lib/auth/admin-panel-roles";
 import { prisma } from "@/lib/db/prisma";
+import { UserType } from "@/lib/generated/prisma/enums";
 
 function getRequiredEnv(name: "NEXTAUTH_SECRET" | "NEXTAUTH_URL") {
   const value = process.env[name];
@@ -62,7 +63,7 @@ export const authOptions: NextAuthOptions = {
 
         if (
           !user ||
-          user.userType !== "ADMIN" ||
+          !user.roles.includes(UserType.ADMIN) ||
           user.status !== "ACTIVE" ||
           !user.passwordHash
         ) {

@@ -1,4 +1,5 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { userRolesToApi } from "@/lib/api/mobile/pick-active-role";
 import { EmployerVerificationStatus, InstitutionType } from "@/lib/generated/prisma/enums";
 
 export type EmployerMeUserPayload = Prisma.UserGetPayload<{
@@ -23,6 +24,7 @@ export function mapEmployerMeResponse(user: EmployerMeUserPayload) {
     name: user.name,
     locale: user.locale,
     user_type: "employer" as const,
+    roles: userRolesToApi(user.roles),
     profile: {
       institution_name_bn: p?.institutionNameBn ?? null,
       institution_name_en: p?.institutionNameEn ?? null,

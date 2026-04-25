@@ -205,10 +205,11 @@ export function JobDetail({ jobId }: JobDetailProps) {
   }
 
   const ep = row.employerProfile;
-  const title =
-    row.titleEn?.trim() || row.titleBn?.trim() || `Job ${row.id.slice(0, 8)}`;
+  const title = row.titleEn?.trim() || row.titleBn?.trim() || "Untitled job";
   const inst =
     ep?.institutionNameEn?.trim() || ep?.institutionNameBn?.trim() || ep?.user.email || "—";
+  const employerLinkLabel =
+    ep?.user.name?.trim() || ep?.user.email?.trim() || ep?.user.phone?.trim() || "Unnamed employer";
 
   return (
     <div className="space-y-8">
@@ -219,10 +220,11 @@ export function JobDetail({ jobId }: JobDetailProps) {
             {inst} · Status <span className="font-medium text-zinc-800">{row.status}</span>
           </p>
           <p className="mt-1 text-xs text-zinc-500">
-            Job id <code className="rounded bg-zinc-100 px-1">{row.id}</code> · Employer user{" "}
+            Employer:{" "}
             <Link href={`/admin/users/${row.employerUserId}`} className="text-zinc-700 underline">
-              {row.employerUserId}
+              {employerLinkLabel}
             </Link>
+            {ep?.user.email ? ` · ${ep.user.email}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

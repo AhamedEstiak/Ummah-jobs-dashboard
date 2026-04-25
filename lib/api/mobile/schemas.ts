@@ -17,7 +17,12 @@ export const mobileRegisterBodySchema = z.object({
 export const mobileLoginBodySchema = z.object({
   email: z.string().trim().email().transform((v) => v.toLowerCase()),
   password: z.string().min(1).max(128),
-  user_type: z.enum(["seeker", "employer"]).default("seeker"),
+  /** Landing preference only; login is not rejected if the account lacks this role. */
+  user_type: z.enum(["seeker", "employer"]).optional(),
+});
+
+export const mobileActivateRoleBodySchema = z.object({
+  role: z.enum(["seeker", "employer"]),
 });
 
 export const mobileRefreshBodySchema = z.object({
