@@ -1,6 +1,6 @@
 import { DashboardHome, type DashboardAuditRow } from "@/components/admin/dashboard-home";
 import { auditResourceMapKey, resolveAuditResourceLabels } from "@/lib/api/admin/audit-resource-labels";
-import { fetchAdminStatsFromApi } from "@/lib/api/admin/dashboard-server-fetch";
+import { fetchDashboardOperationalSnapshot } from "@/lib/api/admin/dashboard-operational";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireRole } from "@/lib/auth/require-role";
 import { prisma } from "@/lib/db/prisma";
@@ -16,12 +16,19 @@ const ADMIN_ROLES = [
 
 export default async function AdminDashboardPage() {
   const session = await requireRole(ADMIN_ROLES);
-  const stats = await fetchAdminStatsFromApi();
 
-  const canReadAudit = await hasPermission(
-    { id: session.user.id, roles: session.user.roles ?? [] },
-    "audit_log:read",
-  );
+  const [canReadAudit, canReadReports] = await Promise.all([
+    hasPermission({ id: session.user.id, roles: session.user.roles ?? [] }, "audit_log:read"),
+    hasPermission({ id: session.user.id, roles: session.user.roles ?? [] }, "report:read"),
+  ]);
+
+  let operational = null as Awaited<ReturnType<typeof fetchDashboardOperationalSnapshot>> | null;
+  let operationalError: string | null = null;
+  try {
+    operational = await fetchDashboardOperationalSnapshot();
+  } catch (e) {
+    operationalError = e instanceof Error ? e.message : "Unknown error";
+  }
 
   let auditRows: DashboardAuditRow[] = [];
   if (canReadAudit) {
@@ -56,13 +63,11 @@ export default async function AdminDashboardPage() {
 
   return (
     <DashboardHome
-      overview={stats.overview}
-      jobs={stats.jobs}
-      applications={stats.applications}
-      users={stats.users}
-      errors={stats.errors}
+      operational={operational}
+      operationalError={operationalError}
       auditRows={auditRows}
       canReadAudit={canReadAudit}
+      canReadReports={canReadReports}
     />
   );
 }

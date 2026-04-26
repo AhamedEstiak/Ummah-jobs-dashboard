@@ -2,6 +2,8 @@
 
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -61,6 +63,24 @@ function LoginForm() {
         method="post"
         className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-sm"
       >
+        <div className="flex justify-center">
+          <Image
+            src="/ummah-jobs-lockup.png"
+            alt="Ummah Jobs"
+            width={320}
+            height={68}
+            className="h-14 w-auto sm:h-16"
+            priority
+          />
+        </div>
+        <p className="text-center">
+          <Link
+            href="/"
+            className="text-sm font-medium text-teal-800 underline-offset-4 hover:underline"
+          >
+            ← Back to home
+          </Link>
+        </p>
         <div className="space-y-1">
           <h1 className="text-xl font-semibold text-zinc-900">Admin sign in</h1>
           <p className="text-sm text-zinc-600">

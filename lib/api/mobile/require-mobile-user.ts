@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { UserStatus } from "@/lib/generated/prisma/enums";
 
 import { verifyMobileAccessToken } from "./jwt";
+import { userWithMobileProfilesInclude } from "./user-query-include";
 
 export type MobileUserAuthContext = {
   user: NonNullable<Awaited<ReturnType<typeof loadMobileUser>>>;
@@ -17,7 +18,7 @@ async function loadMobileUser(userId: string) {
       deletedAt: null,
       status: UserStatus.ACTIVE,
     },
-    include: { seekerProfile: true, employerProfile: true },
+    include: userWithMobileProfilesInclude,
   });
 }
 

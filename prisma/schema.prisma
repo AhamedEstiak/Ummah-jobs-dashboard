@@ -175,6 +175,19 @@ model SeekerProfile {
   upazilaId  String? @map("upazila_id")
   bio        String? @db.Text
 
+  /// JSON array of strings (API: `education`).
+  education Json? @map("education")
+  /// JSON array of strings (API: `skills`).
+  skills Json? @map("skills")
+  /// JSON array of strings (API: `specializations`).
+  specializations Json? @map("specializations")
+  /// JSON array of strings (API: `preferred_locations`).
+  preferredLocations Json? @map("preferred_locations")
+  salaryExpectation String? @map("salary_expectation") @db.VarChar(500)
+  resumeUrl         String? @map("resume_url") @db.Text
+  /// JSON array of strings (API: `certificate_urls`).
+  certificateUrls Json? @map("certificate_urls")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -524,6 +537,9 @@ model Application {
 
   status      ApplicationStatus @default(APPLIED)
   coverLetter String?           @map("cover_letter") @db.Text
+
+  /// Seeker profile + location labels captured at apply time (JSON).
+  applicationSnapshot Json? @map("application_snapshot")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

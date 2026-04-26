@@ -6,6 +6,7 @@ import { issueMobileSessionTokens } from "@/lib/api/mobile/issue-session";
 import { mapMobileAuthUserResponse } from "@/lib/api/mobile/me-mapper";
 import { pickActiveRole } from "@/lib/api/mobile/pick-active-role";
 import { mobileLoginBodySchema } from "@/lib/api/mobile/schemas";
+import { userWithMobileProfilesInclude } from "@/lib/api/mobile/user-query-include";
 import { prisma } from "@/lib/db/prisma";
 import { UserStatus } from "@/lib/generated/prisma/enums";
 
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
       deletedAt: null,
       status: UserStatus.ACTIVE,
     },
-    include: { seekerProfile: true, employerProfile: true },
+    include: userWithMobileProfilesInclude,
   });
 
   if (!user?.passwordHash) {

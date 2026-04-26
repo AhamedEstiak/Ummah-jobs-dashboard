@@ -4,6 +4,7 @@ import { publicError } from "@/lib/api/public/errors";
 import { mobileActivateRoleBodySchema } from "@/lib/api/mobile/schemas";
 import { pickActiveRole, userRolesToApi } from "@/lib/api/mobile/pick-active-role";
 import { requireMobileUserAuth } from "@/lib/api/mobile/require-mobile-user";
+import { userWithMobileProfilesInclude } from "@/lib/api/mobile/user-query-include";
 import { prisma } from "@/lib/db/prisma";
 import { UserType } from "@/lib/generated/prisma/enums";
 
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
 
   const fresh = await prisma.user.findUniqueOrThrow({
     where: { id: auth.ctx.user.id },
-    include: { seekerProfile: true, employerProfile: true },
+    include: userWithMobileProfilesInclude,
   });
 
   const activeRole = pickActiveRole(fresh.roles, role);

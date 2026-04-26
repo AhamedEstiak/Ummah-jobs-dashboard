@@ -17,7 +17,14 @@ export type EmployerAuthUser = Prisma.UserGetPayload<{
 }>;
 
 export type SeekerAuthUser = Prisma.UserGetPayload<{
-  include: { seekerProfile: true };
+  include: {
+    seekerProfile: {
+      include: {
+        district: { select: { nameBn: true; nameEn: true } };
+        upazila: { select: { nameBn: true; nameEn: true } };
+      };
+    };
+  };
 }>;
 
 export type EmployerAuthContext = { user: EmployerAuthUser };
@@ -43,7 +50,14 @@ async function loadSeekerForRole(userId: string): Promise<SeekerAuthUser | null>
       status: UserStatus.ACTIVE,
       roles: { has: UserType.SEEKER },
     },
-    include: { seekerProfile: true },
+    include: {
+      seekerProfile: {
+        include: {
+          district: { select: { nameBn: true, nameEn: true } },
+          upazila: { select: { nameBn: true, nameEn: true } },
+        },
+      },
+    },
   });
 }
 

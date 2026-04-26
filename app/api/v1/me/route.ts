@@ -39,14 +39,35 @@ export async function PATCH(request: Request) {
     geo = resolved;
   }
 
-  const { name, phone, locale, full_name_bn, full_name_en, bio } = body;
+  const {
+    name,
+    phone,
+    locale,
+    full_name_bn,
+    full_name_en,
+    bio,
+    education,
+    skills,
+    specializations,
+    preferred_locations,
+    salary_expectation,
+    resume_url,
+    certificate_urls,
+  } = body;
 
   const profileTouch =
     full_name_bn !== undefined ||
     full_name_en !== undefined ||
     body.district_id !== undefined ||
     body.upazila_id !== undefined ||
-    bio !== undefined;
+    bio !== undefined ||
+    education !== undefined ||
+    skills !== undefined ||
+    specializations !== undefined ||
+    preferred_locations !== undefined ||
+    salary_expectation !== undefined ||
+    resume_url !== undefined ||
+    certificate_urls !== undefined;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -81,6 +102,13 @@ export async function PATCH(request: Request) {
                   : null,
             upazilaId: body.upazila_id !== undefined ? body.upazila_id : null,
             bio: bio ?? null,
+            ...(education !== undefined ? { education } : {}),
+            ...(skills !== undefined ? { skills } : {}),
+            ...(specializations !== undefined ? { specializations } : {}),
+            ...(preferred_locations !== undefined ? { preferredLocations: preferred_locations } : {}),
+            ...(salary_expectation !== undefined ? { salaryExpectation: salary_expectation } : {}),
+            ...(resume_url !== undefined ? { resumeUrl: resume_url } : {}),
+            ...(certificate_urls !== undefined ? { certificateUrls: certificate_urls } : {}),
           },
           update: {
             ...(full_name_bn !== undefined ? { fullNameBn: full_name_bn } : {}),
@@ -95,6 +123,13 @@ export async function PATCH(request: Request) {
                 }
               : {}),
             ...(bio !== undefined ? { bio } : {}),
+            ...(education !== undefined ? { education } : {}),
+            ...(skills !== undefined ? { skills } : {}),
+            ...(specializations !== undefined ? { specializations } : {}),
+            ...(preferred_locations !== undefined ? { preferredLocations: preferred_locations } : {}),
+            ...(salary_expectation !== undefined ? { salaryExpectation: salary_expectation } : {}),
+            ...(resume_url !== undefined ? { resumeUrl: resume_url } : {}),
+            ...(certificate_urls !== undefined ? { certificateUrls: certificate_urls } : {}),
           },
         });
       }
@@ -108,7 +143,14 @@ export async function PATCH(request: Request) {
 
   const fresh = await prisma.user.findUniqueOrThrow({
     where: { id: auth.ctx.user.id },
-    include: { seekerProfile: true },
+    include: {
+      seekerProfile: {
+        include: {
+          district: { select: { nameBn: true, nameEn: true } },
+          upazila: { select: { nameBn: true, nameEn: true } },
+        },
+      },
+    },
   });
 
   return NextResponse.json({ data: mapMeResponse(fresh) });

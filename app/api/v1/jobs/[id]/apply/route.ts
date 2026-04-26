@@ -4,6 +4,7 @@ import { publicError } from "@/lib/api/public/errors";
 import { publicJobListWhere } from "@/lib/api/public/job-shared";
 import { mobileApplyBodySchema, mobileJobIdParamSchema } from "@/lib/api/mobile/schemas";
 import { requireSeekerAuth } from "@/lib/api/mobile/require-seeker";
+import { buildApplicationSnapshot, type SeekerProfileRow } from "@/lib/api/mobile/seeker-profile-dto";
 import { prisma } from "@/lib/db/prisma";
 import type { ApplicationStatus } from "@/lib/generated/prisma/enums";
 
@@ -45,12 +46,23 @@ export async function POST(request: Request, context: RouteContext) {
     return publicError(404, "not_found", "Job is not open for applications.");
   }
 
+  const seekerProfileRow = await prisma.seekerProfile.findUnique({
+    where: { userId: auth.ctx.user.id },
+    include: {
+      district: { select: { nameBn: true, nameEn: true } },
+      upazila: { select: { nameBn: true, nameEn: true } },
+    },
+  });
+
   try {
     const application = await prisma.application.create({
       data: {
         jobId: job.id,
         seekerUserId: auth.ctx.user.id,
         coverLetter: parsedBody.data.cover_letter,
+        applicationSnapshot: buildApplicationSnapshot(
+          (seekerProfileRow ?? null) as unknown as SeekerProfileRow,
+        ),
       },
     });
 

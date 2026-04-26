@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 
-import { employerJobListSelect, mapEmployerJobSummary } from "@/lib/api/employer/job-mapper";
+import {
+  employerApplicationListSelect,
+  mapEmployerApplicationApiRow,
+} from "@/lib/api/employer/application-mapper";
 import { employerApplicationsQuerySchema } from "@/lib/api/employer/schemas";
 import { publicError } from "@/lib/api/public/errors";
 import { decodeSavedJobCursor, encodeSavedJobCursor, type SavedJobCursor } from "@/lib/api/mobile/saved-job-cursor";
 import { requireEmployerAuth } from "@/lib/api/mobile/require-employer";
 import { prisma } from "@/lib/db/prisma";
-import type { ApplicationStatus } from "@/lib/generated/prisma/enums";
-
-function applicationStatusToApi(status: ApplicationStatus): string {
-  return status.toLowerCase();
-}
 
 function appCursorWhere(cursor: SavedJobCursor) {
   return {
@@ -51,30 +49,7 @@ export async function GET(request: Request) {
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
-    select: {
-      id: true,
-      status: true,
-      coverLetter: true,
-      createdAt: true,
-      updatedAt: true,
-      job: { select: employerJobListSelect },
-      seeker: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          phone: true,
-          seekerProfile: {
-            select: {
-              fullNameBn: true,
-              fullNameEn: true,
-              districtId: true,
-              upazilaId: true,
-            },
-          },
-        },
-      },
-    },
+    select: employerApplicationListSelect,
   });
 
   const page = rows.slice(0, limit);
@@ -89,26 +64,7 @@ export async function GET(request: Request) {
       : null;
 
   return NextResponse.json({
-    data: page.map((row) => ({
-      id: row.id,
-      status: applicationStatusToApi(row.status),
-      cover_letter: row.coverLetter,
-      created_at: row.createdAt.toISOString(),
-      updated_at: row.updatedAt.toISOString(),
-      job: mapEmployerJobSummary(row.job),
-      seeker: {
-        id: row.seeker.id,
-        name: row.seeker.name,
-        email: row.seeker.email,
-        phone: row.seeker.phone,
-        profile: {
-          full_name_bn: row.seeker.seekerProfile?.fullNameBn ?? null,
-          full_name_en: row.seeker.seekerProfile?.fullNameEn ?? null,
-          district_id: row.seeker.seekerProfile?.districtId ?? null,
-          upazila_id: row.seeker.seekerProfile?.upazilaId ?? null,
-        },
-      },
-    })),
+    data: page.map((row) => mapEmployerApplicationApiRow(row)),
     page_info: {
       next_cursor,
       has_next: hasNext,

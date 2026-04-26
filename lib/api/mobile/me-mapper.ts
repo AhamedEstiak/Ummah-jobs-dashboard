@@ -4,13 +4,29 @@ import { UserType } from "@/lib/generated/prisma/enums";
 
 import type { ApiRole } from "./pick-active-role";
 import { legacyUserType, userRolesToApi } from "./pick-active-role";
+import { seekerProfileToApiDto, type SeekerProfileRow } from "./seeker-profile-dto";
 
 export type MeUserPayload = Prisma.UserGetPayload<{
-  include: { seekerProfile: true };
+  include: {
+    seekerProfile: {
+      include: {
+        district: { select: { nameBn: true; nameEn: true } };
+        upazila: { select: { nameBn: true; nameEn: true } };
+      };
+    };
+  };
 }>;
 
 export type MobileAuthUserPayload = Prisma.UserGetPayload<{
-  include: { seekerProfile: true; employerProfile: true };
+  include: {
+    seekerProfile: {
+      include: {
+        district: { select: { nameBn: true; nameEn: true } };
+        upazila: { select: { nameBn: true; nameEn: true } };
+      };
+    };
+    employerProfile: true;
+  };
 }>;
 
 export function mapMobileAuthUserResponse(user: MobileAuthUserPayload, activeRole: ApiRole) {
@@ -26,6 +42,7 @@ export function mapMobileAuthUserResponse(user: MobileAuthUserPayload, activeRol
 
 export function mapMeResponse(user: MeUserPayload) {
   const p = user.seekerProfile;
+  const flat = seekerProfileToApiDto(p as unknown as SeekerProfileRow);
   return {
     id: user.id,
     email: user.email,
@@ -34,13 +51,7 @@ export function mapMeResponse(user: MeUserPayload) {
     locale: user.locale,
     user_type: "seeker" as const,
     roles: userRolesToApi(user.roles),
-    profile: {
-      full_name_bn: p?.fullNameBn ?? null,
-      full_name_en: p?.fullNameEn ?? null,
-      district_id: p?.districtId ?? null,
-      upazila_id: p?.upazilaId ?? null,
-      bio: p?.bio ?? null,
-    },
+    profile: flat,
   };
 }
 

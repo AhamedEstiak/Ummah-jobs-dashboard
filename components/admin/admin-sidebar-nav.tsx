@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/reports", label: "Reports" },
   { href: "/admin/audit-log", label: "Audit Log" },
   { href: "/admin/roles", label: "Roles" },
   { href: "/admin/categories", label: "Categories" },
@@ -63,9 +64,6 @@ export function AdminSidebarNav() {
           </Link>
         );
       })}
-      <span className="block rounded-md px-3 py-2 text-sm text-zinc-400">
-        Analytics (coming soon)
-      </span>
     </nav>
   );
 }

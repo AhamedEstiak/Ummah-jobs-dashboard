@@ -5,6 +5,7 @@ import { publicError } from "@/lib/api/public/errors";
 import { issueMobileSessionTokens } from "@/lib/api/mobile/issue-session";
 import { mobileRegisterBodySchema } from "@/lib/api/mobile/schemas";
 import { mapMobileAuthUserResponse } from "@/lib/api/mobile/me-mapper";
+import { userWithMobileProfilesInclude } from "@/lib/api/mobile/user-query-include";
 import { prisma } from "@/lib/db/prisma";
 import { InstitutionType, UserStatus, UserType } from "@/lib/generated/prisma/enums";
 
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
                 },
               },
             },
-            include: { seekerProfile: true, employerProfile: true },
+            include: userWithMobileProfilesInclude,
           })
         : await prisma.user.create({
             data: {
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
                 },
               },
             },
-            include: { seekerProfile: true, employerProfile: true },
+            include: userWithMobileProfilesInclude,
           });
 
     const tokens = await issueMobileSessionTokens(user.id);

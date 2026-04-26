@@ -48,6 +48,11 @@ export const mobileDeviceTokenBodySchema = z.object({
   }),
 });
 
+const stringListField = z
+  .array(z.string().trim().max(500))
+  .max(100)
+  .optional();
+
 export const mobileMePatchBodySchema = z
   .object({
     name: z.string().trim().max(200).optional(),
@@ -58,6 +63,13 @@ export const mobileMePatchBodySchema = z
     district_id: z.string().cuid().nullable().optional(),
     upazila_id: z.string().cuid().nullable().optional(),
     bio: z.string().max(5000).nullable().optional(),
+    education: stringListField,
+    skills: stringListField,
+    specializations: stringListField,
+    preferred_locations: stringListField,
+    salary_expectation: z.string().trim().max(500).nullable().optional(),
+    resume_url: z.string().trim().max(4096).nullable().optional(),
+    certificate_urls: stringListField,
   })
   .strict();
 
