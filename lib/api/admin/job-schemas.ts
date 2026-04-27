@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { EmploymentType, JobStatus } from "@/lib/generated/prisma/enums";
+import { AccommodationType, EmploymentType, JobStatus } from "@/lib/generated/prisma/enums";
 
 export const listJobsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -27,6 +27,7 @@ export const patchJobBodySchema = z
     districtId: optionalCuidOrNull,
     upazilaId: optionalCuidOrNull,
     employmentType: z.nativeEnum(EmploymentType).optional(),
+    accommodationType: z.union([z.nativeEnum(AccommodationType), z.null()]).optional(),
     isResidential: z.boolean().optional(),
     salaryMin: z.union([z.number().int().min(0), z.null()]).optional(),
     salaryMax: z.union([z.number().int().min(0), z.null()]).optional(),

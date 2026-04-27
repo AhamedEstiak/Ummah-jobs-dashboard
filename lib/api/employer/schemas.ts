@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  AccommodationType,
   ApplicationStatus,
   EmploymentType,
   InstitutionType,
@@ -17,6 +18,17 @@ const employmentTypeApiSchema = z.enum(["full_time", "part_time", "shift"]).tran
   } as const;
   return map[v];
 });
+
+const accommodationTypeApiSchema = z
+  .enum(["provided", "not_provided", "negotiable"])
+  .transform((v): AccommodationType => {
+    const map = {
+      provided: AccommodationType.PROVIDED,
+      not_provided: AccommodationType.NOT_PROVIDED,
+      negotiable: AccommodationType.NEGOTIABLE,
+    } as const;
+    return map[v];
+  });
 
 const institutionTypeApiSchema = z
   .enum(["madrasa", "mosque", "school", "islamic_center", "hafez_khana", "maktab"])
@@ -81,6 +93,7 @@ export const employerJobCreateBodySchema = z
     district_id: optionalCuidOrNull,
     upazila_id: optionalCuidOrNull,
     employment_type: employmentTypeApiSchema,
+    accommodation_type: z.union([accommodationTypeApiSchema, z.null()]).optional(),
     is_residential: z.boolean().optional().default(false),
     salary_min: z.number().int().min(0).nullable().optional(),
     salary_max: z.number().int().min(0).nullable().optional(),
@@ -114,6 +127,7 @@ export const employerJobPatchBodySchema = z
     district_id: optionalCuidOrNull,
     upazila_id: optionalCuidOrNull,
     employment_type: employmentTypeApiSchema.optional(),
+    accommodation_type: z.union([accommodationTypeApiSchema, z.null()]).optional(),
     is_residential: z.boolean().optional(),
     salary_min: z.union([z.number().int().min(0), z.null()]).optional(),
     salary_max: z.union([z.number().int().min(0), z.null()]).optional(),

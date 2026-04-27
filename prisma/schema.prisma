@@ -463,6 +463,12 @@ enum EmploymentType {
   SHIFT     @map("shift")
 }
 
+enum AccommodationType {
+  PROVIDED     @map("provided")
+  NOT_PROVIDED @map("not_provided")
+  NEGOTIABLE   @map("negotiable")
+}
+
 /// Seeker application lifecycle (plan §2.5 `StatusPipeline`).
 enum ApplicationStatus {
   APPLIED       @map("applied")
@@ -488,6 +494,7 @@ model Job {
 
   employmentType EmploymentType @map("employment_type")
   isResidential  Boolean        @default(false) @map("is_residential")
+  accommodationType AccommodationType? @map("accommodation_type")
 
   salaryMin      Int?    @map("salary_min")
   salaryMax      Int?    @map("salary_max")

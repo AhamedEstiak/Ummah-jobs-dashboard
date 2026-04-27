@@ -1,5 +1,5 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { EmploymentType, JobStatus } from "@/lib/generated/prisma/enums";
+import { AccommodationType, EmploymentType, JobStatus } from "@/lib/generated/prisma/enums";
 
 const employerJobListSelect = {
   id: true,
@@ -7,6 +7,7 @@ const employerJobListSelect = {
   titleEn: true,
   status: true,
   employmentType: true,
+  accommodationType: true,
   isResidential: true,
   salaryMin: true,
   salaryMax: true,
@@ -51,6 +52,10 @@ function jobStatusToApi(value: JobStatus): string {
   return value.toLowerCase();
 }
 
+function accommodationTypeToApi(value: AccommodationType | null): string | null {
+  return value ? value.toLowerCase() : null;
+}
+
 export function mapEmployerJobSummary(row: EmployerJobListRow) {
   return {
     id: row.id,
@@ -58,6 +63,7 @@ export function mapEmployerJobSummary(row: EmployerJobListRow) {
     title_en: row.titleEn,
     status: jobStatusToApi(row.status),
     employment_type: employmentTypeToApi(row.employmentType),
+    accommodation_type: accommodationTypeToApi(row.accommodationType),
     is_residential: row.isResidential,
     salary_min: row.salaryMin,
     salary_max: row.salaryMax,

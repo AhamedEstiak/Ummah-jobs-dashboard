@@ -75,6 +75,10 @@ export const PATCH = withAuth<RouteContext>(
       data.upazila = p.upazilaId === null ? { disconnect: true } : { connect: { id: p.upazilaId } };
     }
     if (p.employmentType !== undefined) data.employmentType = p.employmentType;
+    if (p.accommodationType !== undefined) {
+      data.accommodationType = p.accommodationType;
+      data.isResidential = p.accommodationType === "PROVIDED";
+    }
     if (p.isResidential !== undefined) data.isResidential = p.isResidential;
     if (p.salaryMin !== undefined) data.salaryMin = p.salaryMin;
     if (p.salaryMax !== undefined) data.salaryMax = p.salaryMax;

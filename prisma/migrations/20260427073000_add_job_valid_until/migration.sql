@@ -1,0 +1,2 @@
+ALTER TABLE "job"
+ADD COLUMN "valid_until" TIMESTAMP(3);

@@ -8,8 +8,10 @@ import { employerJobListSelect, mapEmployerJobSummary } from "@/lib/api/employer
 import { publicError } from "@/lib/api/public/errors";
 import { decodeSavedJobCursor, encodeSavedJobCursor, type SavedJobCursor } from "@/lib/api/mobile/saved-job-cursor";
 import { resolveDistrictUpazila } from "@/lib/api/mobile/resolve-district-upazila";
+import { requireEmployerVerifiedForPosting } from "@/lib/api/mobile/employer-verification-policy";
 import { requireEmployerAuth } from "@/lib/api/mobile/require-employer";
 import { prisma } from "@/lib/db/prisma";
+import { AccommodationType } from "@/lib/generated/prisma/enums";
 
 function jobCursorWhere(cursor: SavedJobCursor) {
   return {
@@ -74,6 +76,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireEmployerAuth(request);
   if (!auth.ok) return auth.response;
+  const verification = requireEmployerVerifiedForPosting(auth.ctx.user);
+  if (!verification.ok) return verification.response;
 
   let json: unknown;
   try {
@@ -114,7 +118,11 @@ export async function POST(request: Request) {
       districtId,
       upazilaId,
       employmentType: body.employment_type,
-      isResidential: body.is_residential,
+      accommodationType: body.accommodation_type ?? null,
+      isResidential:
+        body.accommodation_type !== undefined
+          ? body.accommodation_type === AccommodationType.PROVIDED
+          : body.is_residential,
       salaryMin: body.salary_min ?? null,
       salaryMax: body.salary_max ?? null,
       salaryCurrency: body.salary_currency,

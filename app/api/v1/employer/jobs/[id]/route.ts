@@ -3,11 +3,12 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { employerJobDetailSelect, mapEmployerJobDetail } from "@/lib/api/employer/job-mapper";
 import { employerJobIdParamSchema, employerJobPatchBodySchema } from "@/lib/api/employer/schemas";
+import { requireEmployerVerifiedForPosting } from "@/lib/api/mobile/employer-verification-policy";
 import { publicError } from "@/lib/api/public/errors";
 import { resolveDistrictUpazila } from "@/lib/api/mobile/resolve-district-upazila";
 import { requireEmployerAuth } from "@/lib/api/mobile/require-employer";
 import { prisma } from "@/lib/db/prisma";
-import { JobStatus } from "@/lib/generated/prisma/enums";
+import { AccommodationType, JobStatus } from "@/lib/generated/prisma/enums";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -47,6 +48,8 @@ export async function GET(request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   const auth = await requireEmployerAuth(request);
   if (!auth.ok) return auth.response;
+  const verification = requireEmployerVerifiedForPosting(auth.ctx.user);
+  if (!verification.ok) return verification.response;
 
   const { id } = await context.params;
   const parsedId = employerJobIdParamSchema.safeParse({ id });
@@ -100,8 +103,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     ...(body.title_en !== undefined ? { titleEn: body.title_en } : {}),
     ...(body.description_bn !== undefined ? { descriptionBn: body.description_bn } : {}),
     ...(body.description_en !== undefined ? { descriptionEn: body.description_en } : {}),
-    ...(body.category_id !== undefined ? { categoryId: body.category_id } : {}),
+    ...(body.category_id !== undefined ? { category: { connect: { id: body.category_id } } } : {}),
     ...(body.employment_type !== undefined ? { employmentType: body.employment_type } : {}),
+    ...(body.accommodation_type !== undefined ? { accommodationType: body.accommodation_type } : {}),
     ...(body.is_residential !== undefined ? { isResidential: body.is_residential } : {}),
     ...(body.salary_min !== undefined ? { salaryMin: body.salary_min } : {}),
     ...(body.salary_max !== undefined ? { salaryMax: body.salary_max } : {}),
@@ -130,6 +134,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (body.upazila_id !== undefined) {
       data.upazila = body.upazila_id ? { connect: { id: body.upazila_id } } : { disconnect: true };
     }
+  }
+
+  if (body.accommodation_type !== undefined) {
+    data.isResidential = body.accommodation_type === AccommodationType.PROVIDED;
   }
 
   if (existing.status === JobStatus.REJECTED && Object.keys(data).length > 0) {

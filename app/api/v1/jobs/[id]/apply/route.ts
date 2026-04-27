@@ -39,11 +39,17 @@ export async function POST(request: Request, context: RouteContext) {
 
   const job = await prisma.job.findFirst({
     where: { id: parsedId.data.id, ...publicJobListWhere },
-    select: { id: true, titleBn: true },
+    select: { id: true, titleBn: true, applicationDeadline: true },
   });
 
   if (!job) {
     return publicError(404, "not_found", "Job is not open for applications.");
+  }
+
+  const now = new Date();
+  const blockedByDeadline = job.applicationDeadline != null && now > job.applicationDeadline;
+  if (blockedByDeadline) {
+    return publicError(409, "job_expired_for_apply", "This job is no longer accepting applications.");
   }
 
   const seekerProfileRow = await prisma.seekerProfile.findUnique({
